@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fb">
+<title>My Ideas</title>
+<script>
+  /* Apply saved colours and text size before the page draws, so nothing flashes. */
+  (function(){
+    var t = null, z = 0;
+    try { t = localStorage.getItem("my-ideas-theme"); z = Number(localStorage.getItem("my-ideas-size")) || 0; } catch(e){}
+    if (t !== "day" && t !== "night"){
+      t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "night" : "day";
+    }
+    document.documentElement.setAttribute("data-theme", t);
+    var scale = [1, 1.15, 1.3][z] || 1;
+    document.documentElement.style.fontSize = (22 * scale) + "px";
+  })();
+</script>
+<style>
+  /* ---------- DAY: soft pastel fills, dark ink text ---------- */
+  :root, :root[data-theme="day"]{
+    --paper:#f3f6fb;
+    --card:#ffffff;
+    --ink:#1f2a44;
+    --muted:#4f5b72;
+    --btn-line:#1f2a44;
+
+    --a1-fill:#bcd8ff; --a1-line:#2c5aa8; --a1-text:#2c5aa8; --a1-glow:transparent;
+    --a2-fill:#bfeacd; --a2-line:#2b7549; --a2-text:#2b7549; --a2-glow:transparent;
+    --a3-fill:#dccbf6; --a3-line:#6a3fa3; --a3-text:#6a3fa3; --a3-glow:transparent;
+    --on-accent:#1f2a44;
+
+    --rec:#ffc0ba;  --on-rec:#4a0d09;  --rec-line:#b3261e;
+    --neutral:#e3e8f1; --on-neutral:#1f2a44;
+    --go:#bfeacd;   --on-go:#10381f;
+    --warn:#ffc0ba; --on-warn:#4a0d09;
+    --tip:#fff1c2;  --on-tip:#3d2b00;
+
+    --off-bg:#e6e9ef; --off-fg:#59627a;
+    --note-bg:#eef2f9;
+
+    --scr-bg:#ffd3cf; --scr-fg:#4a0d09; --stop-bg:#b3261e; --stop-fg:#ffffff;
+    --overlay:rgba(31,42,68,.55);
+    --focus:#d97706;
+  }
+
+  /* ---------- NIGHT: deep navy, luminous neon accents ---------- */
+  :root[data-theme="night"]{
+    --paper:#0a0e1f;
+    --card:#131936;
+    --ink:#f2f6ff;
+    --muted:#aab4d6;
+    --btn-line:transparent;
+
+    --a1-fill:#3df2ff; --a1-line:#3df2ff; --a1-text:#3df2ff; --a1-glow:rgba(61,242,255,.35);
+    --a2-fill:#8dff6a; --a2-line:#8dff6a; --a2-text:#8dff6a; --a2-glow:rgba(141,255,106,.32);
+    --a3-fill:#ff6cf2; --a3-line:#ff6cf2; --a3-text:#ff6cf2; --a3-glow:rgba(255,108,242,.35);
+    --on-accent:#0a0e1f;
+
+    --rec:#ff4d63;  --on-rec:#12040a;  --rec-line:#ff4d63;
+    --neutral:#2a3360; --on-neutral:#f2f6ff;
+    --go:#8dff6a;   --on-go:#0a1a05;
+    --warn:#ff4d63; --on-warn:#12040a;
+    --tip:#3a3210;  --on-tip:#ffe98a;
+
+    --off-bg:#222a4d; --off-fg:#9aa5cc;
+    --note-bg:#0d1230;
+
+    --scr-bg:#1d0510; --scr-fg:#ff8896; --stop-bg:#ff4d63; --stop-fg:#12040a;
+    --overlay:rgba(2,4,14,.8);
+    --focus:#ffd60a;
+  }
+
+  /* Sizes use rem, so the "Text" button can scale everything at once. */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.35}
+  body{font-size:1rem;padding:max(16px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom))}
+
+  h1{font-size:2rem;margin:4px 0 12px;letter-spacing:-.5px}
+  .tools{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 14px}
+  .tools button{flex:1 1 150px;min-height:68px;font-size:1.1rem;background:var(--neutral);color:var(--on-neutral)}
+  .hint{font-size:1.15rem;margin:0 0 18px;font-weight:500}
+  .banner{background:var(--warn);color:var(--on-warn);border:4px solid var(--rec-line);border-radius:14px;
+    padding:14px 16px;margin:0 0 18px;font-size:1rem;font-weight:600;display:none}
+  .banner.show{display:block}
+  .tip{background:var(--tip);color:var(--on-tip);border:4px solid var(--on-tip);border-radius:16px;
+    padding:14px 16px;margin:0 0 18px;font-size:1.05rem;font-weight:600;display:none}
+  .tip.show{display:block}
+  .tip button{display:block;width:100%;margin-top:12px;min-height:72px;font-size:1.15rem;
+    background:var(--go);color:var(--on-go)}
+
+  .slot{background:var(--card);border:5px solid var(--accent-line);border-radius:24px;
+    padding:16px;margin:0 0 26px;box-shadow:0 0 22px var(--accent-glow)}
+  .slot[data-id="1"], .arow{--accent-fill:var(--a1-fill);--accent-line:var(--a1-line);--accent-text:var(--a1-text);--accent-glow:var(--a1-glow)}
+  .slot[data-id="2"]{--accent-fill:var(--a2-fill);--accent-line:var(--a2-line);--accent-text:var(--a2-text);--accent-glow:var(--a2-glow)}
+  .slot[data-id="3"]{--accent-fill:var(--a3-fill);--accent-line:var(--a3-line);--accent-text:var(--a3-text);--accent-glow:var(--a3-glow)}
+  .slot h2{font-size:1.55rem;margin:0 0 6px;color:var(--accent-text)}
+  .when{font-size:.95rem;color:var(--muted);margin:0 0 12px;min-height:1.35em}
+
+  button{font:inherit;border:4px solid var(--btn-line);border-radius:18px;cursor:pointer;
+    font-weight:800;padding:12px 14px}
+  button:focus-visible{outline:5px solid var(--focus);outline-offset:3px}
+  button:active{transform:scale(.98)}
+  button:disabled{background:var(--off-bg)!important;color:var(--off-fg)!important;
+    border-color:transparent!important;box-shadow:none!important;cursor:default;transform:none}
+
+  .play{width:100%;min-height:150px;font-size:2rem;margin:0 0 12px;
+    background:var(--accent-fill);color:var(--on-accent);border:5px solid var(--accent-line);
+    box-shadow:0 0 18px var(--accent-glow)}
+  .play.playing{background:var(--ink);color:var(--paper)}
+
+  /* playback progress */
+  .prog{margin:0 0 14px}
+  .bar{height:22px;border:3px solid var(--accent-line);border-radius:14px;background:var(--note-bg);overflow:hidden}
+  .fill{height:100%;width:0;background:var(--accent-line)}
+  .ptime{font-size:1.1rem;font-weight:700;margin:6px 0 4px;min-height:1.35em}
+  .back{display:none;width:100%;min-height:76px;font-size:1.2rem;margin-top:6px;
+    background:var(--neutral);color:var(--on-neutral)}
+  .prog.on .back{display:block}
+
+  .note{font-size:1.36rem;font-weight:600;margin:0 0 16px;padding:12px 14px;
+    background:var(--note-bg);border-radius:14px;min-height:64px;overflow-wrap:anywhere}
+  .note.empty{font-weight:400;color:var(--muted);font-size:1.1rem}
+
+  .row{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+  .row button{min-height:96px;font-size:1.27rem;padding:8px 6px}
+  .b-rec{background:var(--rec);color:var(--on-rec);border-color:var(--rec-line)}
+  .b-note{background:var(--neutral);color:var(--on-neutral)}
+  .qrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+  .quiet{min-height:68px;font-size:1.05rem;font-weight:700;background:transparent;
+    color:var(--muted);border:3px solid var(--muted)}
+  .arow .row button.go{background:var(--go);color:var(--on-go)}
+
+  /* more menu */
+  .menu h2{font-size:1.4rem;margin:8px 0 12px}
+  .menu button{display:block;width:100%;min-height:84px;font-size:1.2rem;margin:0 0 12px;
+    background:var(--neutral);color:var(--on-neutral)}
+
+  /* saved ideas panel */
+  #archive{position:fixed;inset:0;background:var(--paper);overflow:auto;display:none;z-index:15;
+    padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+  #archive.show{display:block}
+  .ptop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+  .ptop h2{font-size:1.7rem;margin:0}
+  #archiveClose{min-height:72px;font-size:1.2rem;background:var(--neutral);color:var(--on-neutral)}
+  .arow{background:var(--card);border:4px solid var(--accent-line);border-radius:22px;padding:14px;margin:0 0 20px;
+    box-shadow:0 0 18px var(--accent-glow)}
+  .arow .play{min-height:110px;font-size:1.6rem}
+  .empty-msg{font-size:1.2rem;color:var(--muted)}
+
+  /* recording screen */
+  #recording{position:fixed;inset:0;background:var(--scr-bg);color:var(--scr-fg);display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:22px;
+    padding:24px;text-align:center;z-index:20}
+  #recording.show{display:flex}
+  #recording .big{font-size:2rem;font-weight:800;margin:0}
+  #recording .time{font-size:3.8rem;font-weight:800;font-variant-numeric:tabular-nums;margin:0}
+  #recording .dot{width:28px;height:28px;border-radius:50%;background:var(--scr-fg);display:inline-block;
+    margin-right:12px;vertical-align:middle;animation:blink 1.2s infinite}
+  #recording .rhint{font-size:1.2rem;font-weight:600;margin:0;min-height:1.4em;max-width:520px}
+  .ver{font-size:.9rem;color:var(--muted);margin:16px 0 0;text-align:center}
+  @keyframes blink{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){#recording .dot{animation:none}}
+  #stop{background:var(--stop-bg);color:var(--stop-fg);font-size:2.55rem;min-height:190px;
+    width:100%;max-width:520px;border-radius:30px;border:0}
+
+  /* dialogs */
+  #modal{position:fixed;inset:0;background:var(--overlay);display:none;
+    align-items:center;justify-content:center;padding:16px;z-index:30}
+  #modal.show{display:flex}
+  .dlg{background:var(--card);color:var(--ink);border:4px solid var(--ink);border-radius:24px;
+    padding:22px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+  :root[data-theme="night"] .dlg{border-color:var(--a1-line);box-shadow:0 0 24px var(--a1-glow)}
+  .dlg h3{font-size:1.55rem;margin:0 0 10px}
+  .dlg p{font-size:1.18rem;margin:0 0 14px}
+  .dlg .btns{display:grid;gap:12px}
+  .dlg .btns button{min-height:88px;font-size:1.36rem}
+  .dlg textarea{width:100%;font:inherit;font-size:1.36rem;padding:12px;border:4px solid var(--ink);
+    border-radius:14px;min-height:150px;resize:vertical;color:var(--ink);background:var(--note-bg)}
+  .count{font-size:1.18rem;font-weight:700;margin:8px 0 16px}
+  .count.over{color:var(--rec-line)}
+  .go{background:var(--go);color:var(--on-go)}
+  .stay{background:var(--neutral);color:var(--on-neutral)}
+  .warn{background:var(--warn);color:var(--on-warn)}
+
+  #toast{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));
+    background:var(--ink);color:var(--paper);font-size:1.15rem;font-weight:700;padding:16px;
+    border-radius:16px;text-align:center;z-index:40;display:none}
+  #toast.show{display:block}
+</style>
+</head>
+<body>
+
+<h1>My Ideas</h1>
+<div class="tools">
+  <button id="theme"></button>
+  <button id="size"></button>
+</div>
+<p class="hint">Tap <b>Record</b>, speak, then tap <b>Stop</b>.</p>
+<div id="tip" class="tip" role="status">
+  <span>Tip: save a backup so your ideas are safe if this phone is reset or cleaned.</span>
+  <button id="tipBtn">Save backup now</button>
+</div>
+<div id="banner" class="banner" role="alert"></div>
+
+<main id="slots"></main>
+
+<section class="menu">
+  <h2>More</h2>
+  <button id="openSaved">Saved ideas</button>
+  <button id="doBackup">Save a backup</button>
+  <button id="doRestore">Restore a backup</button>
+  <button id="doHome">Put on Home screen</button>
+</section>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+<input type="file" id="capFile" accept="audio/*" capture hidden>
+<p class="ver">Version 4</p>
+
+<div id="archive" role="dialog" aria-label="Saved ideas">
+  <div class="ptop">
+    <h2>Saved ideas</h2>
+    <button id="archiveClose">Close</button>
+  </div>
+  <div id="archiveList"></div>
+</div>
+
+<div id="recording" role="dialog" aria-live="polite" aria-label="Recording">
+  <p class="big"><span class="dot"></span><span id="recLabel">Recording</span> Idea <span id="recNum">1</span></p>
+  <p class="time" id="recTime">0:00</p>
+  <p class="rhint" id="recHint"></p>
+  <button id="stop">Stop</button>
+</div>
+
+<div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var MAX_WORDS = 20;
+  var MAX_SECONDS = 15 * 60;
+  var SLOT_IDS = [1,2,3];
+  var THEME_KEY = "my-ideas-theme";
+  var SIZE_KEY = "my-ideas-size";
+  var BACKUP_KEY = "my-ideas-last-backup";
+  var BACKUP_DAYS = 14;
+  var SIZES = [{n:"Normal", s:1}, {n:"Large", s:1.15}, {n:"Largest", s:1.3}];
+
+  var slots = {};            // 1..3 -> {id, note, blob, mime, dur, savedAt}
+  var archive = {};          // "a_..." -> same fields plus archivedAt
+  var db = null;
+  var audio = new Audio();
+  var playingId = null;      // always a string, or null
+  var playUrl = null;
+  var playHook = null;
+  var lastBackupMem = 0;
+
+  function $(s){ return document.querySelector(s); }
+  function words(t){ var m = t.trim().match(/\S+/g); return m ? m.length : 0; }
+  function buzz(ms){ try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){} }
+  function fmt(sec){
+    sec = Math.max(0, Math.floor(sec));
+    return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0");
+  }
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k,v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function getItem(pid){ return /^[123]$/.test(pid) ? slots[pid] : archive[pid]; }
+  function allRecords(){
+    var r = SLOT_IDS.map(function(i){ return slots[i]; });
+    Object.keys(archive).forEach(function(k){ r.push(archive[k]); });
+    return r;
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 4000);
+  }
+
+  /* ---------- day / night and text size ---------- */
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    var btn = $("#theme");
+    btn.textContent = t === "day" ? "\u263E\uFE0E  Night" : "\u2600\uFE0E  Day";
+    btn.setAttribute("aria-label", t === "day" ? "Switch to night colours" : "Switch to day colours");
+    var m = document.querySelector("meta[name='theme-color']");
+    if (m) m.setAttribute("content", t === "day" ? "#f3f6fb" : "#0a0e1f");
+  }
+  $("#theme").onclick = function(){
+    var next = document.documentElement.getAttribute("data-theme") === "day" ? "night" : "day";
+    lsSet(THEME_KEY, next);
+    applyTheme(next);
+  };
+  if (window.matchMedia){
+    var mq = matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", function(e){
+      var s = lsGet(THEME_KEY);
+      if (s !== "day" && s !== "night") applyTheme(e.matches ? "night" : "day");
+    });
+  }
+  applyTheme(document.documentElement.getAttribute("data-theme"));
+
+  var sizeIdx = Number(lsGet(SIZE_KEY)) || 0;
+  if (!SIZES[sizeIdx]) sizeIdx = 0;
+  function applySize(){
+    document.documentElement.style.fontSize = (22 * SIZES[sizeIdx].s) + "px";
+    $("#size").textContent = "Aa  Text: " + SIZES[sizeIdx].n;
+    $("#size").setAttribute("aria-label", "Text size: " + SIZES[sizeIdx].n + ". Tap to change.");
+  }
+  $("#size").onclick = function(){
+    sizeIdx = (sizeIdx + 1) % SIZES.length;
+    lsSet(SIZE_KEY, String(sizeIdx));
+    applySize();
+  };
+  applySize();
+
+  /* ---------- storage (IndexedDB, all on this phone) ---------- */
+  function openDb(){
+    return new Promise(function(resolve, reject){
+      if (!window.indexedDB) return reject(new Error("no-idb"));
+      var req;
+      try { req = indexedDB.open("my-ideas", 1); } catch(e){ return reject(e); }
+      req.onupgradeneeded = function(){ req.result.createObjectStore("slots", {keyPath:"id"}); };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error); };
+    });
+  }
+  function dbAll(){
+    return new Promise(function(resolve, reject){
+      var r = db.transaction("slots").objectStore("slots").getAll();
+      r.onsuccess = function(){ resolve(r.result || []); };
+      r.onerror = function(){ reject(r.error); };
+    });
+  }
+  function dbTx(fn){
+    return new Promise(function(resolve, reject){
+      var tx = db.transaction("slots","readwrite");
+      fn(tx.objectStore("slots"));
+      tx.oncomplete = function(){ resolve(); };
+      tx.onerror = function(){ reject(tx.error); };
+      tx.onabort = function(){ reject(tx.error); };
+    });
+  }
+  function dbPut(obj){ return dbTx(function(s){ s.put(obj); }); }
+  function dbDelete(id){ return dbTx(function(s){ s.delete(id); }); }
+  function dbReplaceAll(list){
+    return dbTx(function(s){ s.clear(); list.forEach(function(o){ s.put(o); }); });
+  }
+
+  /* ---------- dialogs ---------- */
+  function openModal(html){
+    $("#dlg").innerHTML = html;
+    $("#modal").classList.add("show");
+  }
+  function closeModal(){
+    $("#modal").classList.remove("show");
+    $("#dlg").innerHTML = "";
+  }
+  function ask(title, text, buttons){
+    return new Promise(function(resolve){
+      openModal("<h3></h3><p></p><div class='btns'></div>");
+      $("#dlg h3").textContent = title;
+      $("#dlg p").textContent = text;
+      buttons.forEach(function(b){
+        var el = document.createElement("button");
+        el.textContent = b.label;
+        el.className = b.cls || "stay";
+        el.onclick = function(){ closeModal(); resolve(b.value); };
+        $("#dlg .btns").appendChild(el);
+      });
+    });
+  }
+  function tell(title, text){ return ask(title, text, [{label:"OK", value:true, cls:"stay"}]); }
+  function info(title, paragraphs){
+    return new Promise(function(resolve){
+      openModal("<h3></h3><div id='infoBody'></div><div class='btns'><button class='stay' id='infoOk'>OK</button></div>");
+      $("#dlg h3").textContent = title;
+      paragraphs.forEach(function(t){
+        var p = document.createElement("p"); p.textContent = t; $("#infoBody").appendChild(p);
+      });
+      $("#infoOk").onclick = function(){ closeModal(); resolve(); };
+    });
+  }
+
+  /* ---------- drawing ---------- */
+  function fmtDate(ts, label){
+    if (!ts) return "";
+    var d = new Date(ts);
+    return label + " " + d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"}) +
+           ", " + d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+  }
+  var PROG_HTML =
+    "<div class='bar' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='0'><div class='fill'></div></div>" +
+    "<div class='ptime'></div>" +
+    "<button class='back'>\u21BA  Back 10 seconds</button>";
+
+  function build(){
+    var wrap = $("#slots");
+    wrap.innerHTML = "";
+    SLOT_IDS.forEach(function(id){
+      var s = document.createElement("section");
+      s.className = "slot";
+      s.dataset.id = id;
+      s.innerHTML =
+        "<h2>Idea " + id + "</h2>" +
+        "<p class='when'></p>" +
+        "<button class='play'></button>" +
+        "<div class='prog'>" + PROG_HTML + "</div>" +
+        "<div class='note'></div>" +
+        "<div class='row'>" +
+          "<button class='b-rec'>Record</button>" +
+          "<button class='b-note'>Note</button>" +
+        "</div>" +
+        "<div class='qrow'>" +
+          "<button class='quiet b-move'>Move to Saved</button>" +
+          "<button class='quiet b-del'>Delete</button>" +
+        "</div>";
+      s.querySelector(".prog").dataset.pid = id;
+      s.querySelector(".play").onclick = function(){ togglePlay(id); };
+      s.querySelector(".b-rec").onclick = function(){ startRecording(id, false); };
+      s.querySelector(".b-del").onclick = function(){ removeRecording(id); };
+      s.querySelector(".b-move").onclick = function(){ moveToSaved(id, false); };
+      s.querySelector(".b-note").onclick = function(){ editNote(id, false); };
+      wrap.appendChild(s);
+    });
+  }
+
+  function setPlayLabel(btn, pid, has, name){
+    var isPlaying = playingId === String(pid);
+    btn.disabled = !has;
+    btn.classList.toggle("playing", isPlaying);
+    btn.textContent = !has ? "Nothing recorded" : (isPlaying ? "\u25A0  Stop" : "\u25B6  Play");
+    btn.setAttribute("aria-label", !has ? name + ": nothing recorded" :
+      (isPlaying ? "Stop " + name : "Play " + name));
+  }
+
+  function renderSlots(){
+    SLOT_IDS.forEach(function(id){
+      var s = document.querySelector(".slot[data-id='"+id+"']");
+      var d = slots[id] || {};
+      var has = !!d.blob;
+      setPlayLabel(s.querySelector(".play"), id, has, "idea " + id);
+      s.querySelector(".prog").style.display = has ? "" : "none";
+      s.querySelector(".when").textContent = has ? fmtDate(d.savedAt, "Recorded") : "";
+      var n = s.querySelector(".note");
+      if (d.note){ n.textContent = d.note; n.classList.remove("empty"); }
+      else { n.textContent = "Tap Note to add a reminder"; n.classList.add("empty"); }
+      s.querySelector(".b-del").disabled = !has;
+      s.querySelector(".b-move").disabled = !has;
+    });
+  }
+
+  function renderArchive(){
+    var list = $("#archiveList");
+    list.innerHTML = "";
+    var arr = Object.keys(archive).map(function(k){ return archive[k]; })
+      .sort(function(a,b){ return (b.archivedAt||0) - (a.archivedAt||0); });
+    $("#openSaved").textContent = "Saved ideas (" + arr.length + ")";
+    if (!arr.length){
+      var p = document.createElement("p");
+      p.className = "empty-msg";
+      p.textContent = "Nothing saved yet. Tap Move to Saved on an idea to keep it here and free up its button.";
+      list.appendChild(p);
+      return;
+    }
+    arr.forEach(function(d){
+      var row = document.createElement("div");
+      row.className = "arow";
+      row.innerHTML =
+        "<p class='when'></p>" +
+        "<button class='play'></button>" +
+        "<div class='prog'>" + PROG_HTML + "</div>" +
+        "<div class='note'></div>" +
+        "<div class='row'>" +
+          "<button class='go b-put'>Put back</button>" +
+          "<button class='quiet b-del2'>Delete</button>" +
+        "</div>";
+      row.querySelector(".when").textContent = fmtDate(d.savedAt, "Recorded");
+      row.querySelector(".prog").dataset.pid = d.id;
+      setPlayLabel(row.querySelector(".play"), d.id, !!d.blob, "saved idea");
+      var n = row.querySelector(".note");
+      if (d.note){ n.textContent = d.note; } else { n.textContent = "No reminder note"; n.classList.add("empty"); }
+      row.querySelector(".play").onclick = function(){ togglePlay(d.id); };
+      row.querySelector(".b-put").onclick = function(){ putBack(d.id); };
+      row.querySelector(".b-del2").onclick = function(){ deleteSaved(d.id); };
+      list.appendChild(row);
+    });
+  }
+
+  function updateProgress(){
+    document.querySelectorAll(".prog").forEach(function(p){
+      var pid = p.dataset.pid, d = getItem(pid);
+      var playing = playingId === pid;
+      var dur = (d && d.dur) ? d.dur/1000 : ((playing && isFinite(audio.duration)) ? audio.duration : 0);
+      var cur = playing ? audio.currentTime : 0;
+      var pct = dur ? Math.min(100, cur/dur*100) : 0;
+      p.querySelector(".fill").style.width = pct + "%";
+      p.querySelector(".bar").setAttribute("aria-valuenow", String(Math.round(pct)));
+      p.querySelector(".ptime").textContent = playing ?
+        fmt(cur) + (dur ? " of " + fmt(dur) : "") : (dur ? "Length " + fmt(dur) : "");
+      p.classList.toggle("on", playing);
+    });
+  }
+
+  function refreshTip(){
+    var has = allRecords().some(function(d){ return d && d.blob; });
+    var last = Number(lsGet(BACKUP_KEY)) || lastBackupMem;
+    var due = !last || (Date.now() - last) > BACKUP_DAYS * 86400000;
+    $("#tip").classList.toggle("show", has && due);
+  }
+
+  function render(){
+    renderSlots();
+    renderArchive();
+    updateProgress();
+    refreshTip();
+    if (playHook) playHook();
+  }
+
+  /* ---------- playback ---------- */
+  function stopPlayback(){
+    audio.pause();
+    if (playUrl){ URL.revokeObjectURL(playUrl); playUrl = null; }
+    playingId = null;
+  }
+  function togglePlay(pid){
+    pid = String(pid);
+    if (playingId === pid){ stopPlayback(); render(); return; }
+    stopPlayback();
+    var d = getItem(pid);
+    if (!d || !d.blob){ render(); return; }
+    playUrl = URL.createObjectURL(d.blob);
+    audio.src = playUrl;
+    playingId = pid;
+    render();
+    audio.play().catch(function(){
+      stopPlayback(); render();
+      tell("Cannot play", "Please turn up the volume and try again.");
+    });
+  }
+  audio.onended = function(){ stopPlayback(); render(); };
+  audio.ontimeupdate = updateProgress;
+  document.addEventListener("click", function(e){
+    if (e.target.classList && e.target.classList.contains("back") && playingId){
+      try { audio.currentTime = Math.max(0, audio.currentTime - 10); } catch(err){}
+      updateProgress();
+    }
+  });
+
+  /* ---------- recording ---------- */
+  var rec = null, stream = null, chunks = [], timerId = null, startedAt = 0, recId = null;
+  var interrupted = false, wakeLock = null;
+
+  function pickMime(){
+    var list = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+    if (!window.MediaRecorder) return "";
+    for (var i=0;i<list.length;i++){
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch(e){}
+    }
+    return "";
+  }
+  function tick(){
+    var sec = Math.floor((Date.now()-startedAt)/1000);
+    $("#recTime").textContent = fmt(sec);
+    if (sec >= MAX_SECONDS) stopRecording();
+  }
+  async function keepAwake(){
+    try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch(e){}
+  }
+  function letSleep(){
+    try { if (wakeLock){ wakeLock.release(); wakeLock = null; } } catch(e){}
+  }
+
+  async function startRecording(id, skipConfirm){
+    stopPlayback(); render();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      return tell("Recording not available",
+        "This page cannot use the microphone. Please open it in Chrome or Samsung Internet.");
+    }
+    if (!skipConfirm && slots[id] && slots[id].blob){
+      var choice = await ask("Idea " + id + " already has a recording", "What would you like to do?",
+        [{label:"Move old one to Saved, then record", value:"move", cls:"go"},
+         {label:"Erase old one and record", value:"erase", cls:"warn"},
+         {label:"Cancel", value:"cancel", cls:"stay"}]);
+      if (choice === "cancel") return;
+      if (choice === "move"){
+        var moved = await moveToSaved(id, true);
+        if (!moved) return;
+      }
+    }
+    showRec("prep", id);
+    try {
+      stream = await getMic();
+    } catch(e){
+      hideRec();
+      return micProblem(e, id);
+    }
+    var mime = pickMime();
+    try { rec = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }
+    catch(e){
+      hideRec();
+      stream.getTracks().forEach(function(t){t.stop();});
+      stream = null;
+      return micProblem({name:"RecorderError"}, id);
+    }
+    chunks = []; recId = id; interrupted = false;
+    rec.ondataavailable = function(ev){ if (ev.data && ev.data.size) chunks.push(ev.data); };
+    rec.onstop = finishRecording;
+    rec.start(1000);
+    startedAt = Date.now();
+    showRec("live", id);
+    timerId = setInterval(tick, 250);
+    keepAwake();
+    buzz(80);
+  }
+
+  function stopRecording(){
+    if (rec && rec.state !== "inactive") rec.stop();
+  }
+
+  /* If the screen turns off or a call comes in, save what was said so far. */
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && rec && rec.state !== "inactive"){
+      interrupted = true;
+      stopRecording();
+    }
+  });
+
+  function review(id, wasInterrupted){
+    return new Promise(function(resolve){
+      openModal("<h3></h3><p></p><div class='btns'>" +
+        "<button class='go' id='rvPlay'></button>" +
+        "<button class='stay' id='rvKeep'>Keep it</button>" +
+        "<button class='warn' id='rvAgain'>Record again</button></div>");
+      $("#dlg h3").textContent = "Saved!";
+      $("#dlg p").textContent = wasInterrupted ?
+        "The screen changed, so the recording stopped. What you said so far is saved. Listen to check it?" :
+        "Idea " + id + " is recorded. Listen to check it?";
+      var pid = String(id);
+      function label(){
+        var el = $("#rvPlay");
+        if (el) el.textContent = playingId === pid ? "\u25A0  Stop" : "\u25B6  Listen back";
+      }
+      playHook = label; label();
+      function done(v){ stopPlayback(); playHook = null; closeModal(); render(); resolve(v); }
+      $("#rvPlay").onclick = function(){ togglePlay(pid); };
+      $("#rvKeep").onclick = function(){ done("keep"); };
+      $("#rvAgain").onclick = function(){ done("again"); };
+    });
+  }
+
+  async function finishRecording(){
+    clearInterval(timerId); timerId = null;
+    if (stream){ stream.getTracks().forEach(function(t){t.stop();}); stream = null; }
+    letSleep();
+    buzz([60,60,60]);
+    $("#recording").classList.remove("show");
+    var id = recId;
+    var type = (rec && rec.mimeType) || "audio/webm";
+    var blob = new Blob(chunks, {type:type});
+    var dur = Date.now() - startedAt;
+    var wasInterrupted = interrupted;
+    rec = null; chunks = []; interrupted = false;
+    if (blob.size < 500){
+      return tell("Nothing heard", "No sound was recorded. Please try again and speak close to the phone.");
+    }
+    var d = slots[id] || {id:id, note:""};
+    d.blob = blob; d.mime = type; d.dur = dur; d.savedAt = Date.now();
+    try { await dbPut(d); slots[id] = d; }
+    catch(e){
+      return tell("Could not save", "The phone is full or blocked saving. Please free up space and try again.");
+    }
+    render();
+    var choice = await review(id, wasInterrupted);
+    if (choice === "again"){ startRecording(id, true); return; }
+    if (!slots[id].note) editNote(id, true);
+  }
+  function showRec(mode, id){
+    $("#recNum").textContent = id;
+    $("#recLabel").textContent = mode === "prep" ? "Getting ready for" : "Recording";
+    $("#recTime").textContent = mode === "prep" ? "" : "0:00";
+    $("#recHint").textContent = mode === "prep" ? "Starting the microphone\u2026" : "";
+    $("#stop").textContent = mode === "prep" ? "Cancel" : "Stop";
+    $("#recording").classList.add("show");
+  }
+  function hideRec(){ $("#recording").classList.remove("show"); }
+
+  /* Ask for the microphone, but never leave the person waiting in silence. */
+  var cancelPrep = null;
+  function getMic(){
+    return new Promise(function(resolve, reject){
+      var settled = false;
+      var hint = setTimeout(function(){
+        $("#recHint").textContent = "Waiting for the phone. If a question about the microphone appears, tap Allow.";
+      }, 3000);
+      var tm = setTimeout(function(){
+        if (settled) return;
+        settled = true; cancelPrep = null; reject({name:"Timeout"});
+      }, 15000);
+      cancelPrep = function(){
+        if (settled) return;
+        settled = true; clearTimeout(tm); clearTimeout(hint); cancelPrep = null;
+        reject({name:"Cancelled"});
+      };
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+        clearTimeout(hint);
+        if (settled){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
+        settled = true; clearTimeout(tm); cancelPrep = null; resolve(s);
+      }, function(e){
+        clearTimeout(hint);
+        if (settled) return;
+        settled = true; clearTimeout(tm); cancelPrep = null; reject(e || {name:"Unknown"});
+      });
+    });
+  }
+
+  async function micProblem(e, id){
+    var name = (e && e.name) || "Unknown";
+    if (name === "Cancelled") return;
+    var why =
+      (name === "NotAllowedError" || name === "SecurityError") ? "Chrome or the phone blocked the microphone for this page." :
+      name === "NotFoundError" ? "No microphone was found." :
+      name === "NotReadableError" ? "Another app may be using the microphone. Close other apps and try again." :
+      name === "Timeout" ? "The phone did not answer in time." :
+      "The recorder could not start.";
+    var choice = await ask("Cannot use the microphone", why + " (Code: " + name + ")",
+      [{label:"Use the phone\u2019s voice recorder", value:"phone", cls:"go"},
+       {label:"Try again", value:"again", cls:"stay"},
+       {label:"Close", value:"close", cls:"stay"}]);
+    if (choice === "phone") useNativeRecorder(id);
+    else if (choice === "again") startRecording(id, true);
+  }
+
+  /* Backup way to record: the phone\u2019s own voice recorder, then bring the file back here. */
+  var capId = null;
+  function useNativeRecorder(id){ capId = id; $("#capFile").click(); }
+  function getDuration(blob){
+    return new Promise(function(resolve){
+      var a = new Audio(), u = URL.createObjectURL(blob);
+      a.preload = "metadata";
+      a.onloadedmetadata = function(){
+        var d = isFinite(a.duration) ? a.duration * 1000 : 0;
+        URL.revokeObjectURL(u); resolve(d);
+      };
+      a.onerror = function(){ URL.revokeObjectURL(u); resolve(0); };
+      a.src = u;
+    });
+  }
+  async function keepRecording(id, blob, type, dur, wasInterrupted){
+    if (blob.size < 500){
+      return tell("Nothing heard", "No sound was found in that recording. Please try again.");
+    }
+    var d = slots[id] || {id:id, note:""};
+    d.blob = blob; d.mime = type; d.dur = dur; d.savedAt = Date.now();
+    try { await dbPut(d); slots[id] = d; }
+    catch(e){
+      return tell("Could not save", "The phone is full or blocked saving. Please free up space and try again.");
+    }
+    render();
+    var choice = await review(id, wasInterrupted);
+    if (choice === "again"){ startRecording(id, true); return; }
+    if (!slots[id].note) editNote(id, true);
+  }
+  $("#capFile").onchange = async function(ev){
+    var f = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!f || capId === null) return;
+    var id = capId; capId = null;
+    var dur = await getDuration(f);
+    await keepRecording(id, f, f.type || "audio/mp4", dur, false);
+  };
+
+  $("#stop").onclick = function(){
+    if (cancelPrep) cancelPrep(); else stopRecording();
+  };
+
+  /* ---------- delete, move to Saved, put back ---------- */
+  async function removeRecording(id){
+    var ok = await ask("Delete Idea " + id + "?",
+      "The recording will be erased for good. The reminder note will stay.",
+      [{label:"Yes, delete it", value:true, cls:"warn"},
+       {label:"No, keep it", value:false, cls:"stay"}]);
+    if (!ok) return;
+    if (playingId === String(id)) stopPlayback();
+    var d = slots[id] || {id:id, note:""};
+    d.blob = null; d.mime = null; d.dur = null; d.savedAt = null;
+    try { await dbPut(d); slots[id] = d; } catch(e){
+      return tell("Could not delete", "Please try again.");
+    }
+    render();
+  }
+
+  async function moveToSaved(id, quiet){
+    var d = slots[id];
+    if (!d || !d.blob) return false;
+    var item = {id:"a_" + Date.now() + "_" + id, note:d.note || "", blob:d.blob, mime:d.mime,
+                dur:d.dur, savedAt:d.savedAt, archivedAt:Date.now()};
+    var cleared = {id:id, note:"", blob:null};
+    try {
+      await dbPut(item); archive[item.id] = item;      // saved first, so nothing is ever lost
+      await dbPut(cleared);
+    } catch(e){
+      await tell("Could not move", "The phone could not save it. Please try again.");
+      render();
+      return false;
+    }
+    if (playingId === String(id)) stopPlayback();
+    slots[id] = cleared;
+    render();
+    if (!quiet) toast("Idea " + id + " moved to Saved ideas. Its button is free.");
+    return true;
+  }
+
+  async function putBack(aid){
+    var d = archive[aid];
+    if (!d) return;
+    var free = null;
+    SLOT_IDS.forEach(function(i){ if (free === null && !(slots[i] && slots[i].blob)) free = i; });
+    if (free === null){
+      return tell("All three ideas are full",
+        "Move one of Idea 1, 2 or 3 to Saved first, then put this one back.");
+    }
+    var restored = {id:free, note:d.note || "", blob:d.blob, mime:d.mime, dur:d.dur, savedAt:d.savedAt};
+    try { await dbPut(restored); slots[free] = restored; await dbDelete(aid); delete archive[aid]; }
+    catch(e){ return tell("Could not put back", "Please try again."); }
+    if (playingId === aid) stopPlayback();
+    render();
+    toast("Put back as Idea " + free + ".");
+  }
+
+  async function deleteSaved(aid){
+    var ok = await ask("Delete this saved idea?", "It will be erased for good.",
+      [{label:"Yes, delete it", value:true, cls:"warn"},
+       {label:"No, keep it", value:false, cls:"stay"}]);
+    if (!ok) return;
+    if (playingId === aid) stopPlayback();
+    try { await dbDelete(aid); delete archive[aid]; }
+    catch(e){ return tell("Could not delete", "Please try again."); }
+    render();
+  }
+
+  $("#openSaved").onclick = function(){ $("#archive").classList.add("show"); render(); };
+  $("#archiveClose").onclick = function(){ stopPlayback(); $("#archive").classList.remove("show"); render(); };
+
+  /* ---------- reminder note (max 20 words) ---------- */
+  function editNote(id, justRecorded){
+    var d = slots[id] || {id:id, note:""};
+    openModal(
+      "<h3></h3>" +
+      "<textarea id='noteBox' aria-label='Reminder note' placeholder='What is this idea about?'></textarea>" +
+      "<div class='count' id='noteCount'></div>" +
+      "<div class='btns'>" +
+        "<button class='go' id='noteSave'>Save note</button>" +
+        "<button class='stay' id='noteCancel'></button>" +
+      "</div>");
+    $("#dlg h3").textContent = justRecorded ? "Add a reminder?" : "Idea " + id + " reminder";
+    $("#noteCancel").textContent = justRecorded ? "Skip" : "Cancel";
+    var box = $("#noteBox");
+    box.value = d.note || "";
+    function update(){
+      var n = words(box.value);
+      var c = $("#noteCount");
+      c.textContent = n + " of " + MAX_WORDS + " words" + (n > MAX_WORDS ? " \u2013 please shorten" : "");
+      c.classList.toggle("over", n > MAX_WORDS);
+      $("#noteSave").disabled = n > MAX_WORDS;
+    }
+    box.oninput = update; update();
+    $("#noteCancel").onclick = closeModal;
+    $("#noteSave").onclick = async function(){
+      var text = box.value.trim().replace(/\s+/g," ");
+      if (words(text) > MAX_WORDS) return;
+      d.note = text;
+      try { await dbPut(d); slots[id] = d; }
+      catch(e){ closeModal(); return tell("Could not save", "Please try again."); }
+      closeModal(); render();
+    };
+    setTimeout(function(){ box.focus(); }, 50);
+  }
+
+  /* ---------- backup and restore ---------- */
+  function blobToDataUrl(blob){
+    return new Promise(function(resolve, reject){
+      var r = new FileReader();
+      r.onload = function(){ resolve(r.result); };
+      r.onerror = function(){ reject(r.error); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function dataUrlToBlob(u){
+    var i = u.indexOf(",");
+    var mime = u.slice(5, i).split(";")[0] || "audio/webm";
+    var bin = atob(u.slice(i + 1));
+    var arr = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+    return new Blob([arr], {type:mime});
+  }
+
+  async function makeBackup(){
+    var recs = allRecords().filter(function(d){ return d && (d.blob || d.note); });
+    if (!recs.length){ return tell("Nothing to back up yet", "Record an idea first, then save a backup."); }
+    try {
+      var items = [];
+      for (var i = 0; i < recs.length; i++){
+        var d = recs[i];
+        items.push({id:d.id, note:d.note || "", mime:d.mime || null, dur:d.dur || null,
+          savedAt:d.savedAt || null, archivedAt:d.archivedAt || null,
+          audio: d.blob ? await blobToDataUrl(d.blob) : null});
+      }
+      var json = JSON.stringify({app:"my-ideas", version:1, exportedAt:Date.now(), items:items});
+      var file = new Blob([json], {type:"application/json"});
+      var a = document.createElement("a");
+      var day = new Date().toISOString().slice(0,10);
+      a.href = URL.createObjectURL(file);
+      a.download = "my-ideas-backup-" + day + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 10000);
+      lastBackupMem = Date.now(); lsSet(BACKUP_KEY, String(lastBackupMem));
+      refreshTip();
+      toast("Backup saved. Look in your Downloads folder.");
+    } catch(e){
+      tell("Backup failed", "The phone could not make the backup file. Please try again.");
+    }
+  }
+  $("#doBackup").onclick = makeBackup;
+  $("#tipBtn").onclick = makeBackup;
+
+  $("#doRestore").onclick = function(){ $("#restoreFile").click(); };
+  $("#restoreFile").onchange = async function(ev){
+    var f = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!f) return;
+    var data;
+    try { data = JSON.parse(await f.text()); } catch(e){ data = null; }
+    if (!data || data.app !== "my-ideas" || !Array.isArray(data.items)){
+      return tell("Not a backup file", "Please choose a file that starts with my-ideas-backup.");
+    }
+    var ok = await ask("Restore this backup?",
+      "Everything now on this phone will be replaced by the backup (" + data.items.length + " items).",
+      [{label:"Yes, restore it", value:true, cls:"warn"},
+       {label:"No, cancel", value:false, cls:"stay"}]);
+    if (!ok) return;
+    try {
+      var list = [], seen = {};
+      data.items.forEach(function(it){
+        var isSlot = it.id === 1 || it.id === 2 || it.id === 3;
+        var isSaved = typeof it.id === "string" && it.id.indexOf("a_") === 0;
+        if (!isSlot && !isSaved) return;
+        var rec = {id:it.id, note:String(it.note || ""), blob:null, mime:it.mime, dur:it.dur,
+                   savedAt:it.savedAt, archivedAt:it.archivedAt};
+        if (typeof it.audio === "string" && it.audio.indexOf("data:") === 0) rec.blob = dataUrlToBlob(it.audio);
+        seen[it.id] = true; list.push(rec);
+      });
+      SLOT_IDS.forEach(function(i){ if (!seen[i]) list.push({id:i, note:"", blob:null}); });
+      await dbReplaceAll(list);
+      stopPlayback();
+      SLOT_IDS.forEach(function(i){ slots[i] = {id:i, note:"", blob:null}; });
+      archive = {};
+      list.forEach(function(d){ if (typeof d.id === "number") slots[d.id] = d; else archive[d.id] = d; });
+      render();
+      toast("Backup restored.");
+    } catch(e){
+      tell("Restore failed", "The file could not be read. Nothing was changed if this message appears right away.");
+    }
+  };
+
+  /* ---------- home screen help ---------- */
+  $("#doHome").onclick = function(){
+    info("Put on Home screen", [
+      "Chrome: tap the three dots at the top right, then Add to Home screen.",
+      "Samsung Internet: tap the menu button, then Add page to, then Home screen.",
+      "Always open My Ideas the same way, or your saved ideas may not appear. On some phones a shortcut to a file does not work. If so, keep this page in your browser bookmarks.",
+      "Never clear the browser\u2019s site data or history without saving a backup first."
+    ]);
+  };
+
+  /* ---------- start up ---------- */
+  function showBanner(msg){
+    var b = $("#banner");
+    b.textContent = msg;
+    b.classList.add("show");
+  }
+
+  async function init(){
+    build();
+    SLOT_IDS.forEach(function(id){ slots[id] = {id:id, note:"", blob:null}; });
+    render();
+
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)){
+      showBanner("Microphone recording is not available in this window. Open this file in Chrome or Samsung Internet.");
+    }
+    try {
+      db = await openDb();
+      var all = await dbAll();
+      all.forEach(function(d){
+        if (typeof d.id === "number") slots[d.id] = d; else archive[d.id] = d;
+      });
+      render();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+    } catch(e){
+      showBanner("This window cannot save ideas on the phone, so they would be lost. Open this file in Chrome or Samsung Internet.");
+      db = {transaction:function(){ throw new Error("no-db"); }};
+    }
+  }
+  window.addEventListener("error", function(e){
+    showBanner("Problem in the app: " + (e.message || "unknown"));
+  });
+  window.addEventListener("unhandledrejection", function(e){
+    var r = e.reason;
+    showBanner("Problem in the app: " + ((r && (r.message || r.name)) || "unknown"));
+  });
+  init();
+})();
+</script>
+</body>
+</html>

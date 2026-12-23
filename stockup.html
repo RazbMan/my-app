@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src https://en.wikipedia.org https://upload.wikimedia.org">
+<title>Home Stock</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fdf6ee;--card:#fff;--ink:#2b2b3a;--have:#cdeedd;--need:#ffd9de;--tab:#e6dcf7;--accent:#b9a6e8;--line:#e8dfd3}
+@media (prefers-color-scheme:dark){:root{--bg:#26232e;--card:#34303f;--ink:#f5f2fb;--have:#2f5a47;--need:#6a3a45;--tab:#4a3f66;--accent:#7e68b8;--line:#4a4558}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:20px;line-height:1.3;padding-bottom:110px}
+header{padding:16px 14px 6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+h1{margin:0;font-size:1.4em}
+.sub{margin:4px 0 0;font-size:.9em;opacity:.85}
+.sz{display:flex;gap:6px}.sz button{min-height:48px;min-width:52px;background:var(--card);font-weight:700;border-radius:14px}
+main{padding:10px 14px;max-width:640px;margin:0 auto}
+button{font:inherit;color:var(--ink);border:2px solid var(--ink);border-radius:18px;cursor:pointer;min-height:64px}
+.item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;margin:0 0 12px;text-align:left}
+.ic{font-size:1.7em;width:48px;text-align:center}
+.pic{width:48px;height:48px;border-radius:12px;object-fit:cover}
+.nm{flex:1;font-weight:700;font-size:1.1em}
+.st{font-size:.9em;font-weight:700;text-align:right}
+.have{background:var(--have)}.need{background:var(--need)}
+.row{display:flex;gap:8px;margin-bottom:12px}.row .item{margin:0}
+.del{min-width:64px;background:var(--need);font-size:1.3em;font-weight:700}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;margin:18px 0}
+.panel h2{margin:0 0 8px;font-size:1.1em}
+input[type=text],textarea{width:100%;font:inherit;padding:12px;border:2px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink);min-height:60px}
+#q{margin-bottom:12px}
+.btns{display:flex;gap:8px;margin-top:8px}.btns button{flex:1;background:var(--tab);font-size:.9em;font-weight:700}
+.pv{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:.9em}
+.btn{background:var(--accent);width:100%;margin-top:8px;font-weight:700}
+.big{width:100%;background:var(--have);font-weight:700}
+.ghost{background:var(--card);width:100%;margin-top:10px;font-size:.9em}
+.empty{text-align:center;padding:40px 10px;font-size:1.2em}
+.msg{font-size:.85em;min-height:22px;margin-top:6px}
+.warn{background:#ffe9a8;color:#2b2b3a;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:.85em;font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}
+nav button{flex:1;background:var(--tab);font-weight:700}
+nav button.on{background:var(--accent);box-shadow:inset 0 0 0 3px var(--ink)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 16px;display:none;align-items:center;justify-content:space-between;gap:10px;font-size:.95em}
+#toast button{background:var(--accent);border-color:var(--accent);min-height:48px;padding:0 18px;font-weight:700;color:#2b2b3a}
+.note{font-size:.8em;opacity:.8;text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<header><div><h1 id="title"></h1><p class="sub" id="sub"></p></div><div class="sz"><button id="sm" aria-label="Smaller text">A−</button><button id="lg" aria-label="Bigger text">A+</button></div></header>
+<main id="main"></main>
+<div id="toast"><span id="tmsg"></span><button id="undo">Undo</button></div>
+<nav><button id="t1">🏠 My Items</button><button id="t2">🛒 To Buy</button></nav>
+<script>
+var KEY='homeStockOfflineV1',SKEY='homeStockOnline',ZKEY='homeStockSize',SIZES=[18,20,23,26];
+var STARTER=[['🍚','Rice'],['🥚','Eggs'],['🥛','Milk'],['🍞','Bread'],['🫒','Cooking oil'],['🧂','Salt'],['🍬','Sugar'],['☕','Tea / Coffee'],['🪥','Toothpaste'],['🧼','Hand soap'],['🧴','Shampoo'],['🧻','Toilet paper'],['🍽️','Dish soap'],['👕','Laundry soap'],['🤧','Tissues']];
+var items=[],tab=1,edit=false,online=false,saveOk=true,zi=1,undoFn=null,timer=null,draftName='',draftImg='',msg='',q='',shareTxt='';
+function $(i){return document.getElementById(i)}
+function load(){try{localStorage.setItem('t','1');localStorage.removeItem('t')}catch(e){saveOk=false}
+try{online=localStorage.getItem(SKEY)==='1';zi=+localStorage.getItem(ZKEY);if(!(zi>=0&&zi<4))zi=1;var s=localStorage.getItem(KEY);if(s){items=JSON.parse(s);return}}catch(e){}
+items=STARTER.map(function(x,i){return{id:i+1,ic:x[0],nm:x[1],need:false}})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(SKEY,online?'1':'0');localStorage.setItem(ZKEY,zi)}catch(e){saveOk=false}}
+function toast(m,fn){$('tmsg').textContent=m;undoFn=fn;$('undo').style.display=fn?'':'none';$('toast').style.display='flex';clearTimeout(timer);timer=setTimeout(function(){$('toast').style.display='none';undoFn=null},6000)}
+$('undo').onclick=function(){if(undoFn)undoFn();undoFn=null;$('toast').style.display='none';save();render()};
+function find(id){return items.filter(function(x){return x.id===id})[0]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function needs(){return items.filter(function(x){return x.need})}
+function flip(id,to){var it=find(id),was=it.need;it.need=to;save();render();toast('‘'+it.nm+'’ '+(to?'added to To Buy':'marked as bought'),function(){it.need=was})}
+function pic(it){return it.img?'<img class="pic" alt="" src="'+it.img+'">':'<span class="ic">'+esc(it.ic)+'</span>'}
+function listHtml(){var h='',f=q.toLowerCase();
+items.forEach(function(it){if(f&&it.nm.toLowerCase().indexOf(f)<0)return;
+var b='<button class="item '+(it.need?'need':'have')+'" data-f="'+it.id+'">'+pic(it)+'<span class="nm">'+esc(it.nm)+'</span><span class="st">'+(it.need?'🛒 Need<br>to buy':'✔ Have it')+'</span></button>';
+h+=edit?'<div class="row">'+b+'<button class="del" data-d="'+it.id+'" aria-label="Remove">✕</button></div>':b});
+return h||'<div class="empty">No item found.</div>'}
+function render(){
+document.body.style.fontSize=SIZES[zi]+'px';
+var need=needs(),h=saveOk?'':'<div class="warn">⚠️ This phone is not keeping your list after closing. Please use “Save backup” often.</div>';
+$('t1').className=tab===1?'on':'';$('t2').className=tab===2?'on':'';
+$('t2').textContent='🛒 To Buy'+(need.length?' ('+need.length+')':'');
+if(tab===1){
+$('title').textContent='🏠 My Items';
+$('sub').textContent=edit?'Tap ✕ to remove':'Tap an item when finished';
+if(items.length>7)h+='<input type="text" id="q" placeholder="🔍 Search items" value="'+esc(q)+'">';
+h+='<div id="list">'+listHtml()+'</div>';
+h+='<div class="panel"><h2>➕ Add new item</h2><input type="text" id="new" placeholder="Item name" maxlength="40" value="'+esc(draftName)+'">';
+h+='<div class="btns"><button id="photo">📷 Photo</button>'+(online?'<button id="find">🌐 Find picture</button>':'')+'</div>';
+h+='<input type="file" id="file" accept="image/*" style="display:none">';
+h+='<div class="pv">'+(draftImg?'<img class="pic" alt="" src="'+draftImg+'"> Picture chosen ✔ <button id="nopic" style="min-height:44px;padding:0 12px">Remove</button>':'No picture (📦 will be used)')+'</div>';
+h+='<div class="msg" id="msg">'+esc(msg)+'</div><button class="btn" id="addb">Add item</button></div>';
+h+='<button class="ghost" id="ed">'+(edit?'✔ Done editing':'✏️ Edit list')+'</button>';
+h+='<div class="panel"><h2>💾 Backup</h2><div class="btns"><button id="bk">Save backup</button><button id="rs">Restore backup</button></div><input type="file" id="rfile" accept=".json,application/json" style="display:none"></div>';
+h+='<button class="ghost" id="net">🌐 Internet: '+(online?'ON — tap to turn OFF':'OFF — tap to turn on')+'</button>';
+h+='<p class="note">'+(online?'Only “Find picture” uses the internet. It sends the item name to Wikipedia.':'Fully offline. Nothing leaves this phone.')+'</p>';
+}else{
+$('title').textContent='🛒 To Buy';
+$('sub').textContent=need.length?need.length+' item'+(need.length>1?'s':'')+' to buy':'';
+if(!need.length)h+='<div class="empty">🎉<br>Nothing to buy.<br>You have everything!</div>';
+need.forEach(function(it){h+='<button class="item need" data-b="'+it.id+'">'+pic(it)+'<span class="nm">'+esc(it.nm)+'</span><span class="st">Tap when<br>bought ✔</span></button>'});
+if(need.length){h+='<button class="btn" id="share">📤 Share this list</button>';
+if(shareTxt)h+='<textarea id="stx" rows="'+(need.length+2)+'" readonly>'+esc(shareTxt)+'</textarea><p class="note">Press and hold the text to copy it.</p>';
+if(need.length>1)h+='<button class="big" id="all" style="margin-top:10px">✔ I bought everything</button>'}
+}
+$('main').innerHTML=h}
+function shrink(src){return createImageBitmap(src).then(function(bm){var c=document.createElement('canvas');c.width=c.height=96;var x=c.getContext('2d'),s=Math.min(bm.width,bm.height);x.drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,96,96);return c.toDataURL('image/jpeg',0.7)})}
+function setMsg(t){msg=t;var e=$('msg');if(e)e.textContent=t}
+function findPic(){var v=($('new').value||'').trim();draftName=v;if(!v){setMsg('Type the item name first.');return}
+setMsg('Searching…');
+fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(v)+'&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=200&format=json&origin=*')
+.then(function(r){return r.json()}).then(function(d){var p=d.query&&d.query.pages,pg=p&&p[Object.keys(p)[0]];if(!pg||!pg.thumbnail)throw new Error('none');return fetch(pg.thumbnail.source)})
+.then(function(r){return r.blob()}).then(shrink).then(function(u){draftImg=u;msg='';render()})
+.catch(function(e){setMsg(e.message==='none'?'No picture found. Try a simpler word.':'Could not connect. Check your internet.')})}
+function add(){var v=($('new').value||'').trim();if(!v){setMsg('Please type a name.');return}
+var id=items.reduce(function(m,x){return Math.max(m,x.id)},0)+1,it={id:id,ic:'📦',nm:v,need:false};
+if(draftImg)it.img=draftImg;items.push(it);draftName='';draftImg='';msg='';q='';save();render();toast('‘'+v+'’ added',function(){items.pop()})}
+function backup(){var b=new Blob([JSON.stringify({app:'homeStock',v:2,items:items})],{type:'application/json'}),a=document.createElement('a');
+a.href=URL.createObjectURL(b);a.download='home-stock-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(a.href)},4000);toast('Backup saved in your Downloads',null)}
+function restore(file){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result),ok=[];
+(d.items||[]).forEach(function(x,i){if(x&&typeof x.nm==='string'&&x.nm.trim())ok.push({id:i+1,ic:typeof x.ic==='string'?x.ic.slice(0,8):'📦',nm:x.nm.slice(0,40),need:x.need===true,img:(typeof x.img==='string'&&x.img.indexOf('data:image/')===0)?x.img:undefined})});
+if(!ok.length)throw 0;var old=items;items=ok;save();render();toast('List restored',function(){items=old})}catch(e){setMsg('That file is not a Home Stock backup.')}};
+r.onerror=function(){setMsg('Could not read that file.')};r.readAsText(file)}
+function shareList(){var t='🛒 To Buy:\n'+needs().map(function(x){return '• '+x.nm}).join('\n');
+if(navigator.share){navigator.share({text:t}).catch(function(){})}else{shareTxt=t;render()}}
+$('main').oninput=function(e){if(e.target.id==='new')draftName=e.target.value;
+if(e.target.id==='q'){q=e.target.value;$('list').innerHTML=listHtml()}};
+$('main').onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f)return;
+if(e.target.id==='file'){setMsg('Loading photo…');shrink(f).then(function(u){draftImg=u;msg='';render()}).catch(function(){setMsg('Could not use that photo.')})}
+if(e.target.id==='rfile')restore(f)};
+$('main').onclick=function(e){var t=e.target.closest('button');if(!t)return;
+if(t.dataset.f&&!edit)flip(+t.dataset.f,!find(+t.dataset.f).need);
+else if(t.dataset.b)flip(+t.dataset.b,false);
+else if(t.dataset.d){var it=find(+t.dataset.d),ix=items.indexOf(it);items.splice(ix,1);save();render();toast('‘'+it.nm+'’ removed',function(){items.splice(ix,0,it)})}
+else if(t.id==='addb')add();
+else if(t.id==='photo')$('file').click();
+else if(t.id==='find')findPic();
+else if(t.id==='nopic'){draftImg='';render()}
+else if(t.id==='net'){online=!online;save();render()}
+else if(t.id==='ed'){edit=!edit;render()}
+else if(t.id==='bk')backup();
+else if(t.id==='rs')$('rfile').click();
+else if(t.id==='share')shareList();
+else if(t.id==='all'){var ch=needs();ch.forEach(function(x){x.need=false});shareTxt='';save();render();toast('All marked as bought',function(){ch.forEach(function(x){x.need=true})})}};
+$('t1').onclick=function(){tab=1;render()};
+$('t2').onclick=function(){tab=2;edit=false;shareTxt='';render()};
+$('sm').onclick=function(){if(zi>0){zi--;save();render()}};
+$('lg').onclick=function(){if(zi<3){zi++;save();render()}};
+load();render();
+</script>
+</body>
+</html>

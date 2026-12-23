@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data: blob:">
+<title>Lullaby Player</title>
+<style>
+:root{--bg:#fdfbf5;--ink:#111;--card:#fff;--line:#1d3557}
+body.night{--bg:#000;--ink:#fff;--card:#161616;--line:#ffd166}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:600 1.4rem/1.5 Roboto,Arial,sans-serif;text-align:center}
+main{max-width:520px;margin:auto}
+h1{font-size:2.2rem;margin:4px 0 12px}
+button,select,.file,.row a{font:inherit;box-sizing:border-box;border:3px solid var(--line);border-radius:14px;padding:14px 18px;margin:6px 0;width:100%;min-height:68px;background:var(--card);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+label{display:block}
+.play{min-height:20vh;font-size:2.2rem;font-weight:700;color:#111;border-width:4px}
+.play span{display:block;font-size:4rem;line-height:1.2}
+#p0{background:#ffe08a}#p1{background:#b9dcff}#p2{background:#c4ecc0}
+.night .play{background:var(--card);color:#fff}
+.on{outline:8px solid var(--line);outline-offset:3px}
+.row{border:2px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
+.row .file,.row a{display:block;text-decoration:none}
+#parent[hidden]{display:none}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🌙 Lullaby Player ⭐</h1>
+<div id="plays"></div>
+<button id="stop">⏹ Stop</button>
+<button id="night">🌜 Day or night</button>
+<label>Sleep timer <select id="timer"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></label>
+<p id="msg" role="status"></p>
+<button id="lock">🔒 Parents: hold 3 seconds</button>
+<section id="parent" hidden>
+<div id="rows"></div>
+<button id="wipe">🗑 Delete all: hold 3 seconds</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const art=["⭐","🐰","🐻"];
+const audio=new Audio();audio.loop=true;
+let db,clips=[null,null,null],rec=null,current=-1,sleepId,fadeId;
+const say=t=>$("msg").textContent=t;
+
+function store(mode,fn){
+  return new Promise((ok,no)=>{
+    if(!db)return no(Error("Storage unavailable"));
+    const t=db.transaction("songs",mode),r=fn(t.objectStore("songs"));
+    t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error);
+  });
+}
+
+function stop(){
+  audio.pause();clearTimeout(sleepId);clearInterval(fadeId);current=-1;
+  document.querySelectorAll(".play").forEach(b=>b.classList.remove("on"));
+}
+
+function play(i){
+  if(rec)return;
+  if(!clips[i])return say("No lullaby on this button yet. A parent can add one.");
+  stop();current=i;
+  audio.src=urls[i];audio.volume=1;
+  audio.play().then(()=>{$("p"+i).classList.add("on");say("Playing lullaby "+(i+1))})
+    .catch(e=>say("Cannot play this audio ("+(clips[i].type||"unknown type")+", "+e.name+"). Try an M4A or MP3 file."));
+  startTimer();
+}
+
+function startTimer(){
+  clearTimeout(sleepId);clearInterval(fadeId);audio.volume=1;
+  const min=+$("timer").value;
+  if(!min||current<0)return;
+  sleepId=setTimeout(()=>{fadeId=setInterval(()=>{
+    if(audio.volume>.05)audio.volume-=.05;else stop();
+  },1000)},min*60000);
+}
+
+const urls=[null,null,null];
+const toUrl=async b=>{
+  if(await b.slice(0,4).text()==="RIFF")b=new Blob([b],{type:"audio/wav"});
+  return readUrl(b);
+};
+const readUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+const types={m4a:"audio/mp4",mp4:"audio/mp4",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",webm:"audio/webm",aac:"audio/aac","3gp":"audio/3gpp",amr:"audio/amr"};
+
+async function save(i,file){
+  let blob;
+  try{
+    const ext=(file.name||"").split(".").pop().toLowerCase();
+    blob=new Blob([await file.arrayBuffer()],{type:types[ext]||file.type});
+    if(!blob.size)throw Error();
+    urls[i]=await toUrl(blob);
+  }catch(e){return say("The file could not be read. Save it to My Files on the phone, then choose it again.")}
+  clips[i]=blob;render();
+  try{await store("readwrite",s=>s.put(blob,i));say("Saved to button "+(i+1))}
+  catch(e){say("Not saved. It will be lost when you close the app.")}
+}
+
+async function record(i){
+  if(rec){rec.stop();return}
+  stop();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const parts=[],r=new MediaRecorder(stream);
+    r.ondataavailable=e=>parts.push(e.data);
+    r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());rec=null;save(i,new Blob(parts,{type:r.mimeType}))};
+    r.start();rec=r;r.slot=i;render();say("Recording… tap Stop recording when done.");
+  }catch(e){say("Microphone blocked. Record with Voice Recorder, then tap Choose file.")}
+}
+
+function render(){
+  $("rows").innerHTML="";
+  [0,1,2].forEach(i=>{
+    $("p"+i).innerHTML="<span>"+art[i]+"</span>Lullaby "+(i+1)+(clips[i]?"":" (empty)");
+    const d=document.createElement("div");d.className="row";
+    d.innerHTML="<div>Button "+(i+1)+" "+art[i]+"</div>";
+    const b=document.createElement("button");
+    b.textContent=rec&&rec.slot===i?"⏹ Stop recording":"🎙 Record";
+    b.disabled=!!rec&&rec.slot!==i;
+    b.onclick=()=>{if(rec||!clips[i]||confirm("Replace the lullaby on button "+(i+1)+"?"))record(i)};
+    const l=document.createElement("label");l.className="file";l.textContent="📁 Choose file";
+    const f=document.createElement("input");f.type="file";f.accept="audio/*";
+    f.onchange=()=>{const x=f.files[0];if(x&&!rec&&(!clips[i]||confirm("Replace the lullaby on button "+(i+1)+"?")))save(i,x)};
+    l.append(f);d.append(b,l);
+    if(clips[i]){
+      const a=document.createElement("a"),t=clips[i].type;
+      a.textContent="💾 Export copy";a.href=URL.createObjectURL(clips[i]);
+      a.download="lullaby-"+(i+1)+(t.includes("webm")?".webm":t.includes("mpeg")?".mp3":".m4a");
+      d.append(a);
+    }
+    $("rows").append(d);
+  });
+}
+
+function hold(el,fn){
+  let id;
+  const cancel=()=>clearTimeout(id);
+  el.onpointerdown=()=>{cancel();id=setTimeout(fn,3000)};
+  el.onpointerup=el.onpointerleave=el.onpointercancel=cancel;
+  el.oncontextmenu=e=>e.preventDefault();
+}
+
+[0,1,2].forEach(i=>{
+  const b=document.createElement("button");b.className="play";b.id="p"+i;
+  b.onclick=()=>play(i);$("plays").append(b);
+});
+$("stop").onclick=()=>{stop();say("Stopped")};
+$("night").onclick=()=>document.body.classList.toggle("night");
+$("timer").onchange=startTimer;
+hold($("lock"),()=>{
+  if(rec)return say("Stop the recording first.");
+  $("parent").hidden=!$("parent").hidden;
+  say($("parent").hidden?"Parent area locked":"Parent area open. Hold again to lock.");
+});
+hold($("wipe"),async()=>{
+  if(rec||!confirm("Delete all three lullabies from this player? This cannot be undone."))return;
+  stop();
+  try{
+    await store("readwrite",s=>s.clear()); // empties only this player's own storage
+    clips=[null,null,null];render();say("All lullabies removed from the player.");
+  }catch(e){say("Could not delete.")}
+});
+
+render();
+try{
+  const open=indexedDB.open("lullabyPlayer",1);
+  open.onupgradeneeded=()=>open.result.createObjectStore("songs");
+  open.onsuccess=async()=>{
+    db=open.result;
+    for(let i=0;i<3;i++){
+      try{const c=await store("readonly",s=>s.get(i));if(c){urls[i]=await toUrl(c);clips[i]=c}}
+      catch(e){say("Please choose the file for button "+(i+1)+" again.")}
+    }
+    render();
+  };
+  open.onerror=()=>say("This browser cannot save lullabies.");
+}catch(e){say("This browser cannot save lullabies.")}
+</script>
+</body>
+</html>

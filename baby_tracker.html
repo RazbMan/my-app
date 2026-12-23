@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Baby Care & Development Tracker</title>
+<style>
+  :root {
+    --bg: #0F172A;
+    --card: #1E293B;
+    --card-elevated: #273549;
+    --border: #334155;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --milk: #F59E0B;
+    --milk-bg: rgba(245, 158, 11, 0.14);
+    --sleep: #6366F1;
+    --sleep-bg: rgba(99, 102, 241, 0.16);
+    --diaper: #10B981;
+    --diaper-bg: rgba(16, 185, 129, 0.14);
+    --weight: #F43F5E;
+    --weight-bg: rgba(244, 63, 94, 0.14);
+    --radius: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    padding-bottom: 40px;
+    max-width: 540px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .baby-profile {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .baby-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .baby-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .edit-badge {
+    font-size: 0.72rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .baby-age {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.96);
+    background: var(--card-elevated);
+  }
+
+  main {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Time Since Banner */
+  .since-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .since-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .since-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .since-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .since-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* 24h & 7d Summary Strip */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .summary-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .summary-title {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .summary-main {
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .summary-avg {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* Section Titles */
+  .section-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: -6px;
+  }
+
+  /* Giant Thumb-Zone Action Buttons */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .action-btn {
+    min-height: 76px;
+    border-radius: var(--radius);
+    border: 2px solid transparent;
+    padding: 14px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease;
+  }
+
+  .action-btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-milk {
+    background: var(--milk-bg);
+    border-color: var(--milk);
+    color: #FCD34D;
+  }
+
+  .btn-sleep {
+    background: var(--sleep-bg);
+    border-color: var(--sleep);
+    color: #A5B4FC;
+  }
+
+  .btn-sleep.sleeping {
+    background: var(--sleep);
+    color: #FFFFFF;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55); }
+    70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+  }
+
+  .btn-wet {
+    background: var(--diaper-bg);
+    border-color: var(--diaper);
+    color: #6EE7B7;
+  }
+
+  .btn-dirty {
+    background: rgba(217, 119, 6, 0.16);
+    border-color: #D97706;
+    color: #FBBF24;
+  }
+
+  .btn-weight-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .btn-secondary {
+    min-height: 54px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-secondary.weight-accent {
+    border-color: var(--weight);
+    background: var(--weight-bg);
+    color: #FDA4AF;
+  }
+
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  /* Quick Drawer / Inline Panels */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel.open {
+    display: flex;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 2px 8px;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .preset-btn {
+    background: var(--card-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 8px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .preset-btn:active {
+    background: var(--milk);
+    color: #0F172A;
+  }
+
+  .stepper-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg);
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .step-btn {
+    width: 52px;
+    height: 48px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-elevated);
+    color: var(--text);
+    font-size: 1.3rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .step-val {
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  .confirm-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    color: #0F172A;
+    background: var(--milk);
+  }
+
+  .confirm-btn.weight {
+    background: var(--weight);
+    color: #FFFFFF;
+  }
+
+  .confirm-btn.sleep {
+    background: var(--sleep);
+    color: #FFFFFF;
+  }
+
+  /* Form inputs for profile/past sleep */
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .input-group label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .input-group input, .input-group select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  /* 7-Day Trend Mini Bars */
+  .trend-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .trend-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .trend-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tab-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--card-elevated);
+    color: var(--text);
+    border-color: var(--muted);
+  }
+
+  .bars-container {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    align-items: end;
+    height: 105px;
+    padding-top: 16px;
+  }
+
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .bar-val {
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .bar-fill {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 6px 6px 2px 2px;
+    min-height: 4px;
+    transition: height 0.25s ease;
+  }
+
+  .bar-day {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Recent Activity Log */
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .log-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left-width: 5px;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .log-item.type-milk { border-left-color: var(--milk); }
+  .log-item.type-sleep { border-left-color: var(--sleep); }
+  .log-item.type-wet { border-left-color: var(--diaper); }
+  .log-item.type-dirty { border-left-color: #D97706; }
+  .log-item.type-weight { border-left-color: var(--weight); }
+
+  .log-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .log-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+  }
+
+  .log-time {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .del-btn {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #FCA5A5;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 12px;
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    font-size: 0.9rem;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #F8FAFC;
+    color: #0F172A;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    transition: transform 0.25s ease;
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  #fileInput {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="baby-profile" onclick="togglePanel('profilePanel')" title="Tap to edit baby name & birth date">
+    <div class="baby-name-row">
+      <span class="baby-name" id="displayBabyName">Baby</span>
+      <span class="edit-badge">Edit</span>
+    </div>
+    <span class="baby-age" id="displayBabyAge">Tap to set birth date</span>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="exportData()" title="Download JSON Backup">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Backup
+    </button>
+    <button class="icon-btn" onclick="document.getElementById('fileInput').click()" title="Restore JSON Backup">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Restore
+    </button>
+    <input type="file" id="fileInput" accept=".json" onchange="importData(event)">
+  </div>
+</header>
+
+<main>
+  <!-- Profile Setup Panel -->
+  <div class="panel" id="profilePanel">
+    <div class="panel-header">
+      <span>Baby Profile</span>
+      <button class="close-btn" onclick="closeAllPanels()">&times;</button>
+    </div>
+    <div class="input-group">
+      <label for="babyNameInput">Baby's Name</label>
+      <input type="text" id="babyNameInput" placeholder="e.g. Aiden">
+    </div>
+    <div class="input-group">
+      <label for="babyDobInput">Date of Birth</label>
+      <input type="date" id="babyDobInput">
+    </div>
+    <button class="confirm-btn" style="background:#38BDF8;" onclick="saveProfile()">Save Profile</button>
+  </div>
+
+  <!-- Time Since Last Banner -->
+  <div class="since-grid">
+    <div class="since-card">
+      <span class="since-label">Since Last Feed</span>
+      <span class="since-value" id="sinceFeedVal" style="color: var(--milk);">--</span>
+      <span class="since-sub" id="sinceFeedSub">No feeds logged yet</span>
+    </div>
+    <div class="since-card">
+      <span class="since-label">Since Last Sleep</span>
+      <span class="since-value" id="sinceSleepVal" style="color: var(--sleep);">--</span>
+      <span class="since-sub" id="sinceSleepSub">No sleep logged yet</span>
+    </div>
+  </div>
+
+  <!-- 24h & 7d Summary Strip -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-title">24H MILK</div>
+      <div class="summary-main" id="sumMilk24" style="color: var(--milk);">0 ml</div>
+      <div class="summary-avg" id="avgMilk7">7d avg: 0 ml</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-title">24H SLEEP</div>
+      <div class="summary-main" id="sumSleep24" style="color: var(--sleep);">0.0 h</div>
+      <div class="summary-avg" id="avgSleep7">7d avg: 0.0 h</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-title">24H DIAPERS</div>
+      <div class="summary-main" id="sumDiaper24" style="color: var(--diaper);">0W · 0D</div>
+      <div class="summary-avg" id="latestWeight">Wt: -- kg</div>
+    </div>
+  </div>
+
+  <!-- Giant Quick-Log Buttons -->
+  <div class="section-label">Quick Log (One-Tap)</div>
+  <div class="action-grid">
+    <button class="action-btn btn-milk" onclick="togglePanel('milkPanel')">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 3h6v3l2 3v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l2-3V3z"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
+      + MILK
+    </button>
+
+    <button class="action-btn btn-sleep" id="sleepBtn" onclick="handleSleepTap()">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span id="sleepBtnLabel">START SLEEP</span>
+    </button>
+
+    <button class="action-btn btn-wet" onclick="logDiaper('wet')">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      + WET DIAPER
+    </button>
+
+    <button class="action-btn btn-dirty" onclick="logDiaper('dirty')">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg>
+      + DIRTY DIAPER
+    </button>
+  </div>
+
+  <div class="btn-weight-row">
+    <button class="btn-secondary weight-accent" onclick="togglePanel('weightPanel')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 10v4"/><path d="M9 11l3-2 3 2"/></svg>
+      + Log Weight
+    </button>
+    <button class="btn-secondary" onclick="togglePanel('pastSleepPanel')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      + Past Sleep
+    </button>
+  </div>
+
+  <!-- Milk Quick Panel -->
+  <div class="panel" id="milkPanel">
+    <div class="panel-header">
+      <span style="color: var(--milk);">Log Milk Volume</span>
+      <button class="close-btn" onclick="closeAllPanels()">&times;</button>
+    </div>
+    <div class="preset-grid">
+      <button class="preset-btn" onclick="logMilk(60)">60 ml</button>
+      <button class="preset-btn" onclick="logMilk(90)">90 ml</button>
+      <button class="preset-btn" onclick="logMilk(120)">120 ml</button>
+      <button class="preset-btn" onclick="logMilk(150)">150 ml</button>
+      <button class="preset-btn" onclick="logMilk(180)">180 ml</button>
+      <button class="preset-btn" onclick="logMilk(210)">210 ml</button>
+    </div>
+    <div class="stepper-row">
+      <button class="step-btn" onclick="adjustMilk(-10)">-10</button>
+      <span class="step-val" id="customMilkVal">120 ml</span>
+      <button class="step-btn" onclick="adjustMilk(10)">+10</button>
+    </div>
+    <button class="confirm-btn" onclick="logMilk(customMilk)">Save Custom Milk</button>
+  </div>
+
+  <!-- Weight Quick Panel -->
+  <div class="panel" id="weightPanel">
+    <div class="panel-header">
+      <span style="color: var(--weight);">Log Baby Weight (kg)</span>
+      <button class="close-btn" onclick="closeAllPanels()">&times;</button>
+    </div>
+    <div class="stepper-row">
+      <button class="step-btn" onclick="adjustWeight(-0.05)">-0.05</button>
+      <span class="step-val" id="customWeightVal">4.50 kg</span>
+      <button class="step-btn" onclick="adjustWeight(0.05)">+0.05</button>
+    </div>
+    <button class="confirm-btn weight" onclick="logWeight()">Save Weight</button>
+  </div>
+
+  <!-- Past Sleep Quick Panel -->
+  <div class="panel" id="pastSleepPanel">
+    <div class="panel-header">
+      <span style="color: var(--sleep);">Log Completed Sleep</span>
+      <button class="close-btn" onclick="closeAllPanels()">&times;</button>
+    </div>
+    <div class="preset-grid">
+      <button class="preset-btn" onclick="logPastSleep(30)">30 min</button>
+      <button class="preset-btn" onclick="logPastSleep(45)">45 min</button>
+      <button class="preset-btn" onclick="logPastSleep(60)">1 hr</button>
+      <button class="preset-btn" onclick="logPastSleep(90)">1.5 hrs</button>
+      <button class="preset-btn" onclick="logPastSleep(120)">2 hrs</button>
+      <button class="preset-btn" onclick="logPastSleep(180)">3 hrs</button>
+    </div>
+  </div>
+
+  <!-- 7-Day Trend Bar Chart -->
+  <div class="trend-card">
+    <div class="trend-header">
+      <span style="font-size:0.85rem; font-weight:700;">7-Day Rolling Trend</span>
+      <div class="trend-tabs">
+        <button class="tab-btn active" id="tabMilk" onclick="switchTrend('milk')">Milk (ml)</button>
+        <button class="tab-btn" id="tabSleep" onclick="switchTrend('sleep')">Sleep (h)</button>
+      </div>
+    </div>
+    <div class="bars-container" id="trendBars"></div>
+  </div>
+
+  <!-- Recent Activity Log -->
+  <div class="section-label">Recent Activity (Last 48 Hours)</div>
+  <div class="log-list" id="logList"></div>
+</main>
+
+<div class="toast" id="toast">Saved</div>
+
+<script>
+  const STORAGE_KEY = 'baby_tracker_offline_v1';
+
+  let state = {
+    profile: {
+      name: 'Baby',
+      dob: ''
+    },
+    activeSleepStart: null, // ISO timestamp when sleep timer started
+    logs: [] // { id, type: 'milk'|'sleep'|'wet'|'dirty'|'weight', value: number, timestamp: ISO }
+  };
+
+  let customMilk = 120;
+  let customWeight = 4.50;
+  let currentTrend = 'milk';
+
+  // Load state from localStorage
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        state = { ...state, ...parsed };
+        // Pre-fill customMilk with last logged milk volume if available
+        const lastMilk = state.logs.find(l => l.type === 'milk');
+        if (lastMilk) customMilk = lastMilk.value;
+        // Pre-fill customWeight with last logged weight if available
+        const lastWeight = state.logs.find(l => l.type === 'weight');
+        if (lastWeight) customWeight = lastWeight.value;
+      }
+    } catch (e) {
+      console.error('Failed to load state', e);
+    }
+    document.getElementById('customMilkVal').textContent = customMilk + ' ml';
+    document.getElementById('customWeightVal').textContent = customWeight.toFixed(2) + ' kg';
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // Panels
+  function togglePanel(id) {
+    const target = document.getElementById(id);
+    const wasOpen = target.classList.contains('open');
+    closeAllPanels();
+    if (!wasOpen) {
+      if (id === 'profilePanel') {
+        document.getElementById('babyNameInput').value = state.profile.name || '';
+        document.getElementById('babyDobInput').value = state.profile.dob || '';
+      }
+      target.classList.add('open');
+    }
+  }
+
+  function closeAllPanels() {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('open'));
+  }
+
+  // Profile
+  function saveProfile() {
+    const name = document.getElementById('babyNameInput').value.trim() || 'Baby';
+    const dob = document.getElementById('babyDobInput').value;
+    state.profile = { name, dob };
+    saveState();
+    closeAllPanels();
+    renderAll();
+    showToast('Profile updated');
+  }
+
+  function formatBabyAge(dobStr) {
+    if (!dobStr) return 'Tap to set birth date';
+    const dob = new Date(dobStr + 'T00:00:00');
+    const now = new Date();
+    const diffDays = Math.floor((now - dob) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) return 'Born soon';
+    if (diffDays < 28) return `${diffDays} day${diffDays === 1 ? '' : 's'} old`;
+    const weeks = Math.floor(diffDays / 7);
+    const remDays = diffDays % 7;
+    if (weeks < 16) return `${weeks}w ${remDays}d old`;
+    const months = Math.floor(diffDays / 30.4375);
+    return `${months} month${months === 1 ? '' : 's'} (${weeks}w) old`;
+  }
+
+  // Logging Actions
+  function addLog(type, value, timestamp = new Date().toISOString()) {
+    state.logs.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      type,
+      value,
+      timestamp
+    });
+    // Sort descending by timestamp
+    state.logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    saveState();
+    renderAll();
+  }
+
+  function deleteLog(id) {
+    state.logs = state.logs.filter(l => l.id !== id);
+    saveState();
+    renderAll();
+    showToast('Entry removed');
+  }
+
+  function adjustMilk(delta) {
+    customMilk = Math.max(10, Math.min(500, customMilk + delta));
+    document.getElementById('customMilkVal').textContent = customMilk + ' ml';
+  }
+
+  function logMilk(ml) {
+    customMilk = ml;
+    document.getElementById('customMilkVal').textContent = customMilk + ' ml';
+    addLog('milk', ml);
+    closeAllPanels();
+    showToast(`Logged ${ml} ml milk`);
+  }
+
+  function logDiaper(kind) {
+    addLog(kind, 1);
+    showToast(`Logged ${kind === 'wet' ? 'Wet' : 'Dirty'} diaper`);
+  }
+
+  function adjustWeight(delta) {
+    customWeight = Math.max(0.5, Math.min(30, +(customWeight + delta).toFixed(2)));
+    document.getElementById('customWeightVal').textContent = customWeight.toFixed(2) + ' kg';
+  }
+
+  function logWeight() {
+    addLog('weight', customWeight);
+    closeAllPanels();
+    showToast(`Logged weight: ${customWeight.toFixed(2)} kg`);
+  }
+
+  function handleSleepTap() {
+    if (!state.activeSleepStart) {
+      state.activeSleepStart = new Date().toISOString();
+      saveState();
+      renderAll();
+      showToast('Sleep timer started');
+    } else {
+      const start = new Date(state.activeSleepStart);
+      const end = new Date();
+      const mins = Math.max(1, Math.round((end - start) / 60000));
+      state.activeSleepStart = null;
+      addLog('sleep', mins, end.toISOString());
+      showToast(`Logged ${formatDuration(mins)} sleep`);
+    }
+  }
+
+  function logPastSleep(mins) {
+    addLog('sleep', mins);
+    closeAllPanels();
+    showToast(`Logged ${formatDuration(mins)} sleep`);
+  }
+
+  // Formatting Helpers
+  function formatDuration(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m}m`;
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}m`;
+  }
+
+  function timeAgo(isoStr) {
+    const diffMins = Math.max(0, Math.floor((Date.now() - new Date(isoStr)) / 60000));
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const h = Math.floor(diffMins / 60);
+    const m = diffMins % 60;
+    if (h < 24) return `${h}h ${m}m ago`;
+    const d = Math.floor(h / 24);
+    return `${d}d ${h % 24}h ago`;
+  }
+
+  function formatClock(isoStr) {
+    const d = new Date(isoStr);
+    const isToday = d.toDateString() === new Date().toDateString();
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return isToday ? time : `Yesterday, ${time}`;
+  }
+
+  // Trend Switch
+  function switchTrend(mode) {
+    currentTrend = mode;
+    document.getElementById('tabMilk').classList.toggle('active', mode === 'milk');
+    document.getElementById('tabSleep').classList.toggle('active', mode === 'sleep');
+    renderTrendBars();
+  }
+
+  // Render Functions
+  function renderAll() {
+    // Header
+    document.getElementById('displayBabyName').textContent = state.profile.name || 'Baby';
+    document.getElementById('displayBabyAge').textContent = formatBabyAge(state.profile.dob);
+
+    // Sleep Button State
+    const sleepBtn = document.getElementById('sleepBtn');
+    const sleepLabel = document.getElementById('sleepBtnLabel');
+    if (state.activeSleepStart) {
+      sleepBtn.classList.add('sleeping');
+      const elapsedMins = Math.max(0, Math.floor((Date.now() - new Date(state.activeSleepStart)) / 60000));
+      sleepLabel.textContent = `WAKE UP (${formatDuration(elapsedMins)})`;
+    } else {
+      sleepBtn.classList.remove('sleeping');
+      sleepLabel.textContent = 'START SLEEP';
+    }
+
+    // Time Since Last Feed & Sleep
+    const lastMilk = state.logs.find(l => l.type === 'milk');
+    if (lastMilk) {
+      document.getElementById('sinceFeedVal').textContent = timeAgo(lastMilk.timestamp);
+      document.getElementById('sinceFeedSub').textContent = `${lastMilk.value} ml at ${formatClock(lastMilk.timestamp)}`;
+    } else {
+      document.getElementById('sinceFeedVal').textContent = '--';
+      document.getElementById('sinceFeedSub').textContent = 'No feeds logged yet';
+    }
+
+    const lastSleep = state.logs.find(l => l.type === 'sleep');
+    if (state.activeSleepStart) {
+      document.getElementById('sinceSleepVal').textContent = 'Sleeping now';
+      document.getElementById('sinceSleepSub').textContent = `Started at ${formatClock(state.activeSleepStart)}`;
+    } else if (lastSleep) {
+      document.getElementById('sinceSleepVal').textContent = timeAgo(lastSleep.timestamp);
+      document.getElementById('sinceSleepSub').textContent = `Slept ${formatDuration(lastSleep.value)}`;
+    } else {
+      document.getElementById('sinceSleepVal').textContent = '--';
+      document.getElementById('sinceSleepSub').textContent = 'No sleep logged yet';
+    }
+
+    // 24-Hour & 7-Day Calculations
+    const now = Date.now();
+    const ms24h = 24 * 60 * 60 * 1000;
+    const ms7d = 7 * ms24h;
+
+    let milk24 = 0, milk7 = 0;
+    let sleepMins24 = 0, sleepMins7 = 0;
+    let wet24 = 0, dirty24 = 0;
+
+    state.logs.forEach(l => {
+      const age = now - new Date(l.timestamp).getTime();
+      if (age <= ms24h) {
+        if (l.type === 'milk') milk24 += l.value;
+        if (l.type === 'sleep') sleepMins24 += l.value;
+        if (l.type === 'wet') wet24 += 1;
+        if (l.type === 'dirty') dirty24 += 1;
+      }
+      if (age <= ms7d) {
+        if (l.type === 'milk') milk7 += l.value;
+        if (l.type === 'sleep') sleepMins7 += l.value;
+      }
+    });
+
+    document.getElementById('sumMilk24').textContent = `${milk24} ml`;
+    document.getElementById('avgMilk7').textContent = `7d avg: ${Math.round(milk7 / 7)} ml`;
+
+    document.getElementById('sumSleep24').textContent = `${(sleepMins24 / 60).toFixed(1)} h`;
+    document.getElementById('avgSleep7').textContent = `7d avg: ${(sleepMins7 / 60 / 7).toFixed(1)} h`;
+
+    document.getElementById('sumDiaper24').textContent = `${wet24}W · ${dirty24}D`;
+    const latestWeight = state.logs.find(l => l.type === 'weight');
+    document.getElementById('latestWeight').textContent = latestWeight ? `Wt: ${latestWeight.value.toFixed(2)} kg` : 'Wt: -- kg';
+
+    renderTrendBars();
+    renderLogList();
+  }
+
+  function renderTrendBars() {
+    const container = document.getElementById('trendBars');
+    container.innerHTML = '';
+    const days = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const nextD = new Date(d);
+      nextD.setDate(d.getDate() + 1);
+
+      let total = 0;
+      state.logs.forEach(l => {
+        const t = new Date(l.timestamp);
+        if (t >= d && t < nextD) {
+          if (currentTrend === 'milk' && l.type === 'milk') total += l.value;
+          if (currentTrend === 'sleep' && l.type === 'sleep') total += l.value / 60;
+        }
+      });
+
+      days.push({
+        label: i === 0 ? 'Today' : d.toLocaleDateString([], { weekday: 'short' }),
+        value: currentTrend === 'milk' ? Math.round(total) : +total.toFixed(1)
+      });
+    }
+
+    const maxVal = Math.max(...days.map(d => d.value), currentTrend === 'milk' ? 600 : 12);
+    const barColor = currentTrend === 'milk' ? 'var(--milk)' : 'var(--sleep)';
+
+    days.forEach(day => {
+      const pct = Math.min(100, Math.round((day.value / maxVal) * 100));
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      col.innerHTML = `
+        <span class="bar-val">${day.value > 0 ? day.value : ''}</span>
+        <div class="bar-fill" style="height: ${Math.max(4, pct * 0.65)}px; background: ${barColor}; opacity: ${day.value > 0 ? 1 : 0.25};"></div>
+        <span class="bar-day">${day.label}</span>
+      `;
+      container.appendChild(col);
+    });
+  }
+
+  function renderLogList() {
+    const list = document.getElementById('logList');
+    const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+    const recent = state.logs.filter(l => new Date(l.timestamp).getTime() >= cutoff);
+
+    if (recent.length === 0) {
+      list.innerHTML = '<div class="empty-state">No entries in the last 48 hours.<br>Tap a button above to start logging.</div>';
+      return;
+    }
+
+    list.innerHTML = recent.map(l => {
+      let title = '';
+      if (l.type === 'milk') title = `Milk Feed — ${l.value} ml`;
+      if (l.type === 'sleep') title = `Sleep — ${formatDuration(l.value)}`;
+      if (l.type === 'wet') title = 'Wet Diaper';
+      if (l.type === 'dirty') title = 'Dirty Diaper';
+      if (l.type === 'weight') title = `Weight Check — ${l.value.toFixed(2)} kg`;
+
+      return `
+        <div class="log-item type-${l.type}">
+          <div class="log-main">
+            <span class="log-title">${title}</span>
+            <span class="log-time">${formatClock(l.timestamp)} · ${timeAgo(l.timestamp)}</span>
+          </div>
+          <button class="del-btn" onclick="deleteLog('${l.id}')">Undo</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Offline JSON Export & Import
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const safeName = (state.profile.name || 'baby').toLowerCase().replace(/[^a-z0-9]/g, '_');
+    a.href = url;
+    a.download = `${safeName}_tracker_backup_${dateStr}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup JSON downloaded');
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (!Array.isArray(imported.logs)) throw new Error('Invalid format');
+        state = {
+          profile: imported.profile || { name: 'Baby', dob: '' },
+          activeSleepStart: imported.activeSleepStart || null,
+          logs: imported.logs
+        };
+        saveState();
+        renderAll();
+        showToast('Backup restored successfully');
+      } catch (err) {
+        alert('Could not restore file. Please select a valid backup JSON.');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  // Initialize & keep "time since" fresh every 30 seconds
+  loadState();
+  renderAll();
+  setInterval(renderAll, 30000);
+</script>
+</body>
+</html>
